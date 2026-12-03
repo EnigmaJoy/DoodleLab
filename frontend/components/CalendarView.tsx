@@ -8,7 +8,7 @@ import { formatMonthYear, dateString } from '@/lib/calendar-utils'
 import { useFocusReturn } from '@/lib/hooks/use-focus-return'
 import { useCalendarNavigation } from '@/lib/hooks/use-calendar-navigation'
 import { useCalendarOverlay } from '@/lib/hooks/use-calendar-overlay'
-import { useCalendarDisplayItems, useAllScheduledDates } from '@/lib/hooks/use-calendar-display-items'
+import { useCalendarDisplayItems, useAllDisplayItemsByDate } from '@/lib/hooks/use-calendar-display-items'
 import { DayDetailPanel } from '@/components/calendar/DayDetailPanel'
 import { CalendarItemModal } from '@/components/calendar/CalendarItemModal'
 import { CreateTypeModal } from '@/components/calendar/CreateTypeModal'
@@ -22,8 +22,8 @@ export function CalendarView() {
   const nav         = useCalendarNavigation()
   const overlay     = useCalendarOverlay({ dayRefs: nav.dayRefs, returnFocus })
 
-  const displayItems   = useCalendarDisplayItems(overlay.selectedDate)
-  const scheduledDates = useAllScheduledDates()
+  const displayItems  = useCalendarDisplayItems(overlay.selectedDate)
+  const itemsByDate   = useAllDisplayItemsByDate()
 
   const [editItem,   setEditItem]   = useState<DisplayCalendarItem | null>(null)
   const [showCreate, setShowCreate] = useState(false)
@@ -89,7 +89,8 @@ export function CalendarView() {
               const isToday    = ds === nav.today
               const isSelected = ds === overlay.selectedDate
               const isFocusTab = nav.focusedDate ? ds === nav.focusedDate : isToday
-              const hasItems   = scheduledDates.has(ds)
+              const cellItems  = itemsByDate.get(ds) ?? []
+              const hasItems   = cellItems.length > 0
 
               const btnClass = [
                 'cal-cell',
@@ -117,8 +118,24 @@ export function CalendarView() {
                     aria-pressed={isSelected ? true    : undefined}
                   >
                     <span className="cal-day-number">{day}</span>
-                    {hasItems && (
-                      <span className="cal-item-dot" aria-hidden="true" />
+                    {cellItems.slice(0, 2).map(item => (
+                      <span
+                        key={item.id}
+                        className={[
+                          'cal-item-chip',
+                          item.source === 'calendar' ? 'cal-item-chip--event'
+                            : item.source === 'today' ? 'cal-item-chip--task'
+                            : 'cal-item-chip--note',
+                        ].join(' ')}
+                        aria-hidden="true"
+                      >
+                        {item.title}
+                      </span>
+                    ))}
+                    {cellItems.length > 2 && (
+                      <span className="cal-more" aria-hidden="true">
+                        +{cellItems.length - 2}
+                      </span>
                     )}
                   </button>
                 </div>

@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { useNoteContext } from '../note-context'
 import { getCalendarRepository } from '../calendar-repository'
 import { getDailyRepository } from '../today/daily-repository'
-import { getDisplayItemsForDate, getAllScheduledDates } from '../calendar-aggregator'
+import { getDisplayItemsForDate, getAllScheduledDates, getAllDisplayItemsByDate } from '../calendar-aggregator'
 import type { DayKey } from '../day'
 import type { DisplayCalendarItem } from '../calendar-aggregator'
 
@@ -22,6 +22,22 @@ export function useCalendarDisplayItems(date: DayKey | null): DisplayCalendarIte
 
   return getDisplayItemsForDate(
     date,
+    calRepo.getAllItems(),
+    dailyRepo.getAllTasks(),
+    noteState.notes,
+  )
+}
+
+/** Returns items for every date that has at least one item, merged from all sources. */
+export function useAllDisplayItemsByDate(): Map<DayKey, DisplayCalendarItem[]> {
+  const calRepo   = getCalendarRepository()
+  const dailyRepo = getDailyRepository()
+  const { state: noteState } = useNoteContext()
+
+  useSyncExternalStore(calRepo.subscribe,   calRepo.getVersion,   calRepo.getVersion)
+  useSyncExternalStore(dailyRepo.subscribe, dailyRepo.getVersion, dailyRepo.getVersion)
+
+  return getAllDisplayItemsByDate(
     calRepo.getAllItems(),
     dailyRepo.getAllTasks(),
     noteState.notes,

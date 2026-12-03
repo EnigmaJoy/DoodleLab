@@ -686,6 +686,15 @@ body {
   color:      #9D174D;
 }
 
+.cal-item-chip--task {
+  background: color-mix(in srgb, var(--glow-2, #34D399) 20%, rgba(255,255,255,0.88));
+  color:      #064E3B;
+}
+
+@supports not (color-mix(in srgb, red 50%, transparent)) {
+  .cal-item-chip--task { background: rgba(200, 240, 220, 0.88); color: #064E3B; }
+}
+
 .cal-more {
   display:          inline-flex;
   align-items:      center;
