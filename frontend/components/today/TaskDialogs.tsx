@@ -7,7 +7,7 @@ import {
   EMPTY_DRAFT, describeTaskError, draftFromTask, draftToInput, validateDraft, type TaskDraft,
 } from '@/lib/today/task-form'
 import type { Task } from '@/lib/today/types'
-import type { DayKey } from '@/lib/day'
+import { parseTime, type DayKey } from '@/lib/day'
 import { useAnnounce, useModal, useRepository } from './shared'
 import { TaskTimePicker } from './TaskTimePicker'
 import {
@@ -141,7 +141,7 @@ export function NewTaskDialog({ day, onClose }: { day: DayKey; onClose: () => vo
 
 // --- Boards 2 and 3: actions, edit, inline delete confirmation ---------------
 
-type View = 'menu' | 'edit' | 'confirm-delete'
+type View = 'menu' | 'edit' | 'confirm-delete' | 'schedule-calendar'
 
 interface TaskActionsDialogProps {
   taskId:  string
@@ -229,7 +229,7 @@ export function TaskActionsDialog({ taskId, onPlan, onClose }: TaskActionsDialog
       onKeyDown={e => {
         if (e.key !== 'Escape' || view === 'menu') return
         e.preventDefault()
-        go('menu', view === 'edit' ? 'edit' : 'delete')
+        go('menu', view === 'edit' ? 'edit' : view === 'schedule-calendar' ? 'schedule-cal' : 'delete')
       }}
     >
       <div className={modalStyles.card} onClick={e => e.stopPropagation()}>
@@ -237,7 +237,7 @@ export function TaskActionsDialog({ taskId, onPlan, onClose }: TaskActionsDialog
           <div className={modalStyles.header}>
             <div className={modalStyles.headerText}>
               <h2 id={titleId} className={modalStyles.title}>
-                {view === 'edit' ? 'Modifica attività' : task.title}
+                {view === 'edit' ? 'Modifica attività' : view === 'schedule-calendar' ? 'Pianifica nel Calendario' : task.title}
               </h2>
               <p id={descId} className={modalStyles.meta}>
                 {view !== 'edit' && task.deadline && <span>entro le {task.deadline}</span>}
@@ -273,6 +273,20 @@ export function TaskActionsDialog({ taskId, onPlan, onClose }: TaskActionsDialog
                   Pianifica un blocco
                 </button>
               )}
+              <button type="button" className={modalStyles.actionItem}
+                      data-focus="schedule-cal"
+                      onClick={() => go('schedule-calendar', null)}>
+                <span className={modalStyles.actionIcon}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
+                       strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                </span>
+                Pianifica nel Calendario
+              </button>
               {isDone && (
                 <button type="button" className={modalStyles.actionItem}
                         onClick={archive}>
@@ -297,6 +311,14 @@ export function TaskActionsDialog({ taskId, onPlan, onClose }: TaskActionsDialog
               onSubmit={draft => repo.updateTask(task.id, draftToInput(draft))}
               onDone={saved => { announce(`Modifiche salvate: ${saved.title}`); go('menu', 'edit') }}
               onCancel={() => go('menu', 'edit')}
+            />
+          )}
+
+          {view === 'schedule-calendar' && (
+            <ScheduleCalendarForm
+              task={task}
+              onDone={() => { announce(`Pianificata nel Calendario: ${task.title}`); go('menu', 'schedule-cal') }}
+              onCancel={() => go('menu', 'schedule-cal')}
             />
           )}
 
@@ -327,10 +349,175 @@ export function TaskActionsDialog({ taskId, onPlan, onClose }: TaskActionsDialog
             </div>
           )}
 
-          {view !== 'edit' && !confirming && (
+          {view !== 'edit' && view !== 'schedule-calendar' && !confirming && (
             <p className={modalStyles.feedback} role="status">{error ?? ''}</p>
           )}
         </div>
+      </div>
+    </dialog>
+  )
+}
+
+// --- Schedule task in Calendar -------------------------------------------
+
+interface ScheduleCalendarFormProps {
+  task:     Task
+  onDone:   () => void
+  onCancel: () => void
+}
+
+function ScheduleCalendarForm({ task, onDone, onCancel }: ScheduleCalendarFormProps) {
+  const repo = getDailyRepository()
+  const [calDate,  setCalDate]  = useState(task.calendarDate ?? '')
+  const [start,    setStart]    = useState(task.startTime    ?? '')
+  const [end,      setEnd]      = useState(task.endTime      ?? '')
+  const [notes,    setNotes]    = useState(task.calendarNotes ?? '')
+  const [timeErr,  setTimeErr]  = useState<string | null>(null)
+  const [dateErr,  setDateErr]  = useState<string | null>(null)
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!calDate) { setDateErr('Seleziona una data.'); return }
+    if (start && end) {
+      const s = parseTime(start)
+      const en = parseTime(end)
+      if (s !== null && en !== null && en < s) {
+        setTimeErr("L'orario di fine non può precedere quello di inizio.")
+        return
+      }
+    }
+    repo.updateTask(task.id, {
+      calendarDate:  calDate,
+      startTime:     start || undefined,
+      endTime:       end   || undefined,
+      calendarNotes: notes || undefined,
+    })
+    onDone()
+  }
+
+  const hasDate = !!task.calendarDate
+
+  function removeFromCalendar() {
+    repo.updateTask(task.id, {
+      calendarDate:  undefined,
+      startTime:     undefined,
+      endTime:       undefined,
+      allDay:        undefined,
+      calendarNotes: undefined,
+    })
+    onDone()
+  }
+
+  return (
+    <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div className={modalStyles.formRow}>
+        <label htmlFor="sched-date" className={modalStyles.fieldLabel}>Data nel Calendario</label>
+        <input
+          id="sched-date"
+          type="date"
+          className={modalStyles.field}
+          value={calDate}
+          onChange={e => { setCalDate(e.target.value); setDateErr(null) }}
+          required
+          data-autofocus
+        />
+        {dateErr && <p className={modalStyles.error} role="alert">{dateErr}</p>}
+      </div>
+      <div className={modalStyles.formRow}>
+        <label htmlFor="sched-start" className={modalStyles.fieldLabel}>Inizio</label>
+        <input
+          id="sched-start"
+          type="time"
+          className={modalStyles.field}
+          value={start}
+          onChange={e => { setStart(e.target.value); setTimeErr(null) }}
+        />
+      </div>
+      <div className={modalStyles.formRow}>
+        <label htmlFor="sched-end" className={modalStyles.fieldLabel}>Fine</label>
+        <input
+          id="sched-end"
+          type="time"
+          className={modalStyles.field}
+          value={end}
+          onChange={e => { setEnd(e.target.value); setTimeErr(null) }}
+        />
+      </div>
+      {timeErr && <p className={modalStyles.error} role="alert">{timeErr}</p>}
+      <div className={modalStyles.formRow}>
+        <label htmlFor="sched-notes" className={modalStyles.fieldLabel}>Note</label>
+        <textarea
+          id="sched-notes"
+          className={modalStyles.field}
+          value={notes}
+          rows={2}
+          onChange={e => setNotes(e.target.value)}
+        />
+      </div>
+      <div className={modalStyles.footer}>
+        <button type="button" className={modalStyles.cancelBtn} onClick={onCancel}>Annulla</button>
+        {hasDate && (
+          <button type="button" className={modalStyles.cancelBtn}
+                  onClick={removeFromCalendar}
+                  style={{ color: '#f87171' }}>
+            Rimuovi
+          </button>
+        )}
+        <button type="submit" className={modalStyles.primaryBtn}
+                disabled={!calDate}>
+          Salva
+        </button>
+      </div>
+    </form>
+  )
+}
+
+// --- Create task from Calendar pre-fill ----------------------------------
+
+interface NewCalendarTaskDialogProps {
+  day:                 DayKey
+  initialCalendarDate: string
+  onClose:             () => void
+}
+
+export function NewCalendarTaskDialog({
+  day, initialCalendarDate, onClose,
+}: NewCalendarTaskDialogProps) {
+  const ref      = useModal(onClose)
+  const announce = useAnnounce()
+  const titleId  = useId()
+  const close    = () => ref.current?.close()
+
+  return (
+    <dialog
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      className={`${modalStyles.dialog} ${modalStyles.medium}`}
+      aria-labelledby={titleId}
+      onClick={e => { if (e.target === e.currentTarget) close() }}
+    >
+      <div className={modalStyles.card} onClick={e => e.stopPropagation()}>
+        <div className={modalStyles.header}>
+          <div className={modalStyles.headerText}>
+            <h2 id={titleId} className={modalStyles.title}>Nuova attività per il Calendario</h2>
+            <p className={modalStyles.meta}>Sarà pianificata per {initialCalendarDate}</p>
+          </div>
+          <IconButton label="Chiudi" icon={<CloseIcon />} onClick={close} />
+        </div>
+        <TaskForm
+          initial={{ ...EMPTY_DRAFT }}
+          submitLabel="Aggiungi"
+          onSubmit={draft => getDailyRepository().addTask(day, {
+            ...draftToInput(draft),
+            calendarDate: initialCalendarDate,
+          })}
+          onDone={task => {
+            announce(`Aggiunta e pianificata nel Calendario: ${task.title}`)
+            close()
+          }}
+          onCancel={close}
+        />
       </div>
     </dialog>
   )

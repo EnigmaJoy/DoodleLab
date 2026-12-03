@@ -15,6 +15,7 @@ import { TodayNextTasksCard } from './TodayNextTasksCard'
 import { TodayDayTimeline } from './TodayDayTimeline'
 import { TodayToolsRow } from './TodayToolsRow'
 import { CalendarIcon, MoonIcon } from './icons'
+import { NewCalendarTaskDialog } from './TaskDialogs'
 
 const DAY_CHECK_MS      = 30_000
 const ANNOUNCE_DELAY_MS = 50
@@ -25,7 +26,7 @@ const EDITING_SELECTOR =
 
 interface DayNotice { from: DayKey; to: DayKey }
 
-export function TodayView() {
+export function TodayView({ initialCalendarDate }: { initialCalendarDate?: string } = {}) {
   const router = useRouter()
 
   // Day state is resolved on the client only: the server cannot know the
@@ -35,6 +36,7 @@ export function TodayView() {
   const [now,          setNow]          = useState<Date>(() => clockNow())
   const [notice,       setNotice]       = useState<DayNotice | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  const [calendarCreateOpen, setCalendarCreateOpen] = useState(!!initialCalendarDate)
 
   const rootRef          = useRef<HTMLDivElement>(null)
   const lastSeenTodayRef = useRef<DayKey | null>(null)
@@ -223,6 +225,13 @@ export function TodayView() {
               <TodayToolsRow key={`tools-${displayedDay}`} day={displayedDay} />
             </div>
           </main>
+        )}
+        {calendarCreateOpen && initialCalendarDate && displayedDay && (
+          <NewCalendarTaskDialog
+            day={displayedDay}
+            initialCalendarDate={initialCalendarDate}
+            onClose={() => setCalendarCreateOpen(false)}
+          />
         )}
       </div>
     </AnnounceContext.Provider>

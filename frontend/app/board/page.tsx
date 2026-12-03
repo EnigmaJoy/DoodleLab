@@ -4,6 +4,11 @@ import { NoteBoard } from '@/components/board/NoteBoard'
 
 export const metadata: Metadata = { title: 'Lavagna' }
 
-export default function BoardPage() {
-  return <NoteBoard />
+export default async function BoardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dueDate?: string }>
+}) {
+  const params = await searchParams
+  return <NoteBoard initialDueDate={params.dueDate} />
 }

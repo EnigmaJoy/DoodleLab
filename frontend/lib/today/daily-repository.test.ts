@@ -113,3 +113,24 @@ describe('energy activities', () => {
     expect(repo.listEnergyActivities('medium')).toEqual([])
   })
 })
+
+describe('getAllTasks', () => {
+  it('returns all non-archived tasks across all days', () => {
+    const repo = new InMemoryDailyRepository()
+    repo.addTask('2026-12-01', { title: 'A' })
+    repo.addTask('2026-12-02', { title: 'B' })
+    repo.addTask('2026-12-03', { title: 'C', calendarDate: '2026-12-05' })
+
+    const all = repo.getAllTasks()
+    expect(all).toHaveLength(3)
+    expect(all.map(t => t.title).sort()).toEqual(['A', 'B', 'C'])
+  })
+
+  it('excludes archived tasks', () => {
+    const repo = new InMemoryDailyRepository()
+    const r = repo.addTask('2026-12-01', { title: 'A' })
+    if (!r.ok) throw new Error()
+    repo.archiveTask(r.task.id)
+    expect(repo.getAllTasks()).toHaveLength(0)
+  })
+})

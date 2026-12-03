@@ -75,6 +75,8 @@ export interface DailyRepository {
   archiveTask(id: string): TaskResult
   /** Permanently removes the task; returns the removed task */
   deleteTask(id: string): TaskResult
+  /** All non-archived tasks regardless of day — used by calendar aggregator */
+  getAllTasks(): Task[]
 
   // Focus (a Task with isFocus = true; at most one open per day)
   getFocus(day: DayKey): FocusState
@@ -115,6 +117,16 @@ function cleanTitle(title: string): string | null {
 function cleanDeadline(deadline: string | undefined): string | undefined {
   if (!deadline) return undefined
   return parseTime(deadline) === null ? undefined : deadline.trim()
+}
+
+function cleanDayKey(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined
+}
+
+function cleanHHMM(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  return parseTime(value) !== null ? value.trim() : undefined
 }
 
 function clampScale(value: number | undefined): number | undefined {
@@ -224,36 +236,58 @@ export class InMemoryDailyRepository extends ChangeNotifier implements DailyRepo
     if (refused) return refused
     const now = this.now()
     return this.store({
-      id:        createId('task'),
+      id:           createId('task'),
       day,
       title,
-      status:    'open',
-      priority:  input.priority ?? false,
-      deadline:  cleanDeadline(input.deadline),
-      isFocus:   false,
-      archived:  false,
-      createdAt: now,
-      updatedAt: now,
+      status:       'open',
+      priority:     input.priority ?? false,
+      deadline:     cleanDeadline(input.deadline),
+      isFocus:      false,
+      archived:     false,
+      createdAt:    now,
+      updatedAt:    now,
+      calendarDate:  cleanDayKey(input.calendarDate),
+      startTime:     cleanHHMM(input.startTime),
+      endTime:       cleanHHMM(input.endTime),
+      allDay:        input.allDay,
+      calendarNotes: input.calendarNotes,
     })
   }
 
   updateTask(id: string, patch: TaskPatch): TaskResult {
     const task = this.tasks.get(id)
     if (!task) return { ok: false, error: { type: 'not-found' } }
+
     let title = task.title
     if (patch.title !== undefined) {
       const cleaned = cleanTitle(patch.title)
       if (!cleaned) return { ok: false, error: { type: 'empty-title' } }
       title = cleaned
     }
-    const priority = patch.priority ?? task.priority
-    const deadline = 'deadline' in patch ? cleanDeadline(patch.deadline) : task.deadline
-    if (title === task.title && priority === task.priority && deadline === task.deadline) {
+
+    const priority      = patch.priority ?? task.priority
+    const deadline      = 'deadline'      in patch ? cleanDeadline(patch.deadline)       : task.deadline
+    const calendarDate  = 'calendarDate'  in patch ? cleanDayKey(patch.calendarDate)     : task.calendarDate
+    const startTime     = 'startTime'     in patch ? cleanHHMM(patch.startTime)          : task.startTime
+    const endTime       = 'endTime'       in patch ? cleanHHMM(patch.endTime)            : task.endTime
+    const allDay        = 'allDay'        in patch ? patch.allDay                        : task.allDay
+    const calendarNotes = 'calendarNotes' in patch ? (patch.calendarNotes ?? undefined)  : task.calendarNotes
+
+    if (
+      title === task.title && priority === task.priority && deadline === task.deadline &&
+      calendarDate === task.calendarDate && startTime === task.startTime &&
+      endTime === task.endTime && allDay === task.allDay && calendarNotes === task.calendarNotes
+    ) {
       return { ok: true, task }
     }
+
     const refused = this.refused()
     if (refused) return refused
-    return this.store({ ...task, title, priority, deadline, updatedAt: this.now() })
+    return this.store({
+      ...task, title, priority, deadline,
+      calendarDate, startTime, endTime, allDay, calendarNotes,
+      updatedAt: this.now(),
+    })
   }
 
   setTaskDone(id: string, done: boolean): TaskResult {
@@ -289,6 +323,10 @@ export class InMemoryDailyRepository extends ChangeNotifier implements DailyRepo
     this.tasks.delete(id)
     this.notify()
     return { ok: true, task }
+  }
+
+  getAllTasks(): Task[] {
+    return [...this.tasks.values()].filter(t => !t.archived)
   }
 
   // -- Focus ----------------------------------------------------------------

@@ -20,6 +20,11 @@ export interface Task {
   createdAt:    number
   updatedAt:    number
   completedAt?: number
+  calendarDate?:  DayKey    // date shown in Calendar; undefined = not in Calendar
+  startTime?:     string    // "HH:MM"
+  endTime?:       string    // "HH:MM"
+  allDay?:        boolean
+  calendarNotes?: string
 }
 
 export interface NewTask {
@@ -27,9 +32,17 @@ export interface NewTask {
   priority?: boolean
   /** "HH:MM" deadline ("entro le"); not a start time, never an appointment */
   deadline?: string
+  calendarDate?:  DayKey
+  startTime?:     string    // "HH:MM"
+  endTime?:       string    // "HH:MM"
+  allDay?:        boolean
+  calendarNotes?: string
 }
 
-export type TaskPatch = Partial<Pick<Task, 'title' | 'priority' | 'deadline'>>
+export type TaskPatch = Partial<Pick<Task,
+  'title' | 'priority' | 'deadline' |
+  'calendarDate' | 'startTime' | 'endTime' | 'allDay' | 'calendarNotes'
+>>
 
 /**
  * Flexible, user-owned time block. Never an external calendar event or a

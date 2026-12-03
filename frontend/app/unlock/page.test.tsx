@@ -12,7 +12,11 @@ vi.mock('next/navigation', () => ({
 const mockUnlock  = vi.fn()
 const mockRecover = vi.fn()
 vi.mock('@/lib/vault/vault-context', () => ({
-  useVaultContext: () => ({ unlock: mockUnlock, recover: mockRecover }),
+  useVaultContext: () => ({
+    unlock: mockUnlock,
+    recover: mockRecover,
+    state: { status: 'locked', pinLength: 6 },
+  }),
 }))
 
 import UnlockPage from './page'
@@ -54,7 +58,7 @@ describe('UnlockPage', () => {
 
   it('1. renders 6 PIN cells and keypad; no text input, no eye toggle', () => {
     setup()
-    expect(screen.getByRole('img', { name: /PIN, 0 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 0 di 6 cifre inserite/ })).toBeTruthy()
     for (const d of ['0','1','2','3','4','5','6','7','8','9']) {
       expect(screen.getByRole('button', { name: `Cifra ${d}` })).toBeTruthy()
     }
@@ -66,25 +70,25 @@ describe('UnlockPage', () => {
   it('2. keypad digit click fills a cell', () => {
     setup()
     tapDigits('5')
-    expect(screen.getByRole('img', { name: /PIN, 1 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 1 di 6 cifre inserite/ })).toBeTruthy()
   })
 
   it('3. physical keyboard digit fills a cell', () => {
     setup()
     pressKeys('3')
-    expect(screen.getByRole('img', { name: /PIN, 1 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 1 di 6 cifre inserite/ })).toBeTruthy()
   })
 
   it('4. Cancella button and Backspace key remove the last digit', () => {
     setup()
     tapDigits('123')
-    expect(screen.getByRole('img', { name: /PIN, 3 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 3 di 6 cifre inserite/ })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancella una cifra' }))
-    expect(screen.getByRole('img', { name: /PIN, 2 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 2 di 6 cifre inserite/ })).toBeTruthy()
 
     fireEvent.keyDown(document, { key: 'Backspace' })
-    expect(screen.getByRole('img', { name: /PIN, 1 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 1 di 6 cifre inserite/ })).toBeTruthy()
   })
 
   it('5. 6th digit auto-calls unlock(pin) with the correct string', async () => {
@@ -100,7 +104,7 @@ describe('UnlockPage', () => {
     setup()
 
     await act(async () => { tapDigits('000000') })
-    expect(screen.getByRole('img', { name: /PIN, 0 cifre su 6 inserite/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /PIN, 0 di 6 cifre inserite/ })).toBeTruthy()
     expect(screen.getByTestId('pin-error').textContent).toBe(
       'PIN non corretto. Riprova con calma.'
     )

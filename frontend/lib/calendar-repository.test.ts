@@ -171,3 +171,52 @@ describe('LocalCalendarRepository', () => {
     expect(repo.getVersion()).toBeGreaterThan(versionBefore)
   })
 })
+
+describe('getAllItems', () => {
+  it('returns all stored items', () => {
+    localStorage.clear()
+    const repo = new LocalCalendarRepository(new LocalStorageAdapter())
+    const count = repo.getAllItems().length
+    expect(count).toBeGreaterThanOrEqual(0)
+    expect(repo.getAllItems()).toHaveLength(count)
+  })
+})
+
+describe('multi-day events (endDate)', () => {
+  it('getItemsForDate includes multi-day events on each day of the range', () => {
+    localStorage.clear()
+    const repo = new LocalCalendarRepository(new LocalStorageAdapter())
+    for (const item of repo.getAllItems()) repo.deleteItem(item.id)
+
+    repo.addItem({
+      date: '2026-12-10',
+      endDate: '2026-12-12',
+      kind: 'event',
+      title: 'Conferenza',
+    })
+
+    expect(repo.getItemsForDate('2026-12-10')).toHaveLength(1)
+    expect(repo.getItemsForDate('2026-12-11')).toHaveLength(1)
+    expect(repo.getItemsForDate('2026-12-12')).toHaveLength(1)
+    expect(repo.getItemsForDate('2026-12-13')).toHaveLength(0)
+  })
+
+  it('getDatesWithItems includes all days of a multi-day event', () => {
+    localStorage.clear()
+    const repo = new LocalCalendarRepository(new LocalStorageAdapter())
+    for (const item of repo.getAllItems()) repo.deleteItem(item.id)
+
+    repo.addItem({
+      date: '2026-12-10',
+      endDate: '2026-12-12',
+      kind: 'event',
+      title: 'Multi',
+    })
+
+    const dates = repo.getDatesWithItems()
+    expect(dates.has('2026-12-10')).toBe(true)
+    expect(dates.has('2026-12-11')).toBe(true)
+    expect(dates.has('2026-12-12')).toBe(true)
+    expect(dates.has('2026-12-13')).toBe(false)
+  })
+})

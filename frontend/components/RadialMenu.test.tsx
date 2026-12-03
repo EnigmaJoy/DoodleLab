@@ -71,7 +71,7 @@ describe('RadialMenu', () => {
     setup()
     const nav = screen.getByRole('navigation')
     expect(nav.style.getPropertyValue('--bg-from')).not.toBe('')
-    expect(nav.style.getPropertyValue('--glow-1')).not.toBe('')
+    expect(nav.style.getPropertyValue('--bg-to')).not.toBe('')
   })
 
   it('5. center button click calls onOpen when closed', () => {

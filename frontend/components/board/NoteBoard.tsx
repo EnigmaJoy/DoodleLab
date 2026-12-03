@@ -9,11 +9,29 @@ import type { NoteColor } from '@/lib/note-types'
 
 const COLORS: NoteColor[] = ['yellow', 'pink', 'mint', 'blue', 'peach']
 
-export function NoteBoard() {
+export function NoteBoard({ initialDueDate }: { initialDueDate?: string } = {}) {
   const router = useRouter()
   const { state, dispatch } = useNoteContext()
   const boardRef  = useRef<HTMLDivElement>(null)
   const [boardSize, setBoardSize] = useState({ w: 0, h: 0 })
+
+  const hasCreated = useRef(false)
+
+  useEffect(() => {
+    if (!initialDueDate || hasCreated.current) return
+    hasCreated.current = true
+    const newId = crypto.randomUUID()
+    dispatch({
+      type: 'ADD_NOTE',
+      payload: {
+        id:       newId,
+        dueDate:  initialDueDate,
+        color:    COLORS[Math.floor(Math.random() * COLORS.length)],
+        position: { xPct: 0.35 + (Math.random() * 0.1), yPct: 0.35 + (Math.random() * 0.1) },
+      },
+    })
+    router.replace(`/board/${newId}`)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track board dimensions so StickyNote can clamp at render time.
   useEffect(() => {

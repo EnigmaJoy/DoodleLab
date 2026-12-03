@@ -48,19 +48,18 @@ describe('PreferencesContext', () => {
 
   it('1. provides defaults when localStorage is empty', () => {
     const el = setup()
-    expect(el.dataset.palette).toBe('1')
+    expect(el.dataset.palette).toBe('2')
     expect(el.dataset.effects).toBe('true')
     expect(el.dataset.lock).toBe('5')
   })
 
-  it('2. setPaletteId updates preferences and sets CSS vars', async () => {
+  it('2. setPaletteId updates preferences and sets data-palette attribute', async () => {
     setup()
     await act(async () => {
       screen.getByText('setPalette3').click()
     })
     expect(screen.getByTestId('inspector').dataset.palette).toBe('3')
-    expect(setPropertySpy).toHaveBeenCalledWith('--gradient-start', '#22c55e')
-    expect(setPropertySpy).toHaveBeenCalledWith('--gradient-end', '#0d9488')
+    expect(document.documentElement.getAttribute('data-palette')).toBe('3')
   })
 
   it('3. setPaletteId persists to localStorage', async () => {

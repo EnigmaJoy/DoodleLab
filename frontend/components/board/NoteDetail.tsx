@@ -2,6 +2,9 @@
 'use client'
 
 import { useState } from 'react'
+import { FormModal } from '@/design-system/FormModal'
+import { parseTime } from '@/lib/day'
+import modalStyles from '@/design-system/Modal.module.css'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LOCALE } from '@/lib/constants'
@@ -27,6 +30,11 @@ export function NoteDetail({ id }: NoteDetailProps) {
   const note           = useNote(id)
   const { dispatch }   = useNoteContext()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [schedDate,    setSchedDate]    = useState(note?.dueDate ?? '')
+  const [schedStart,   setSchedStart]   = useState(note?.startTime ?? '')
+  const [schedEnd,     setSchedEnd]     = useState(note?.endTime   ?? '')
+  const [schedTimeErr, setSchedTimeErr] = useState<string | null>(null)
 
   // ── Not found ────────────────────────────────────────────────────────────
   if (!note) {
@@ -108,6 +116,35 @@ export function NoteDetail({ id }: NoteDetailProps) {
     setConfirmDelete(false)
   }
 
+  function handleScheduleSave() {
+    if (schedStart && schedEnd) {
+      const s = parseTime(schedStart)
+      const e = parseTime(schedEnd)
+      if (s !== null && e !== null && e < s) {
+        setSchedTimeErr("L'orario di fine non può precedere quello di inizio.")
+        return
+      }
+    }
+    dispatch({ type: 'UPDATE_NOTE', payload: {
+      id,
+      dueDate:   schedDate   || undefined,
+      startTime: schedStart  || undefined,
+      endTime:   schedEnd    || undefined,
+    }})
+    setScheduleOpen(false)
+  }
+
+  function handleRemoveFromCalendar() {
+    dispatch({ type: 'UPDATE_NOTE', payload: {
+      id,
+      dueDate:   undefined,
+      startTime: undefined,
+      endTime:   undefined,
+      allDay:    undefined,
+    }})
+    setScheduleOpen(false)
+  }
+
   const bg = POST_IT_COLORS[note.color]
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -159,12 +196,11 @@ export function NoteDetail({ id }: NoteDetailProps) {
             <div className="note-tools-grid" style={{ marginTop: '10px' }}>
               {/* Unimplemented tools: disabled, no onClick, title explains why */}
               {[
-                { label: 'Promemoria',          icon: '⏰' },
-                { label: 'Collega a un giorno', icon: '📅' },
-                { label: 'Checklist',           icon: '☑️' },
-                { label: 'Scrivi a mano',       icon: '✍️' },
-                { label: 'Aggiungi audio',      icon: '🎙️' },
-                { label: 'Archivia',            icon: '📦' },
+                { label: 'Promemoria',    icon: '⏰' },
+                { label: 'Checklist',     icon: '☑️' },
+                { label: 'Scrivi a mano', icon: '✍️' },
+                { label: 'Aggiungi audio', icon: '🎙️' },
+                { label: 'Archivia',      icon: '📦' },
               ].map(({ label, icon }) => (
                 <button
                   key={label}
@@ -178,6 +214,20 @@ export function NoteDetail({ id }: NoteDetailProps) {
                   <span>{label}</span>
                 </button>
               ))}
+
+              {/* Collega a un giorno — implemented */}
+              <button
+                className="note-tool-btn"
+                onClick={() => setScheduleOpen(true)}
+                aria-label="Collega a un giorno nel Calendario"
+              >
+                <span className="note-tool-icon" aria-hidden="true">📅</span>
+                <span>
+                  {note.dueDate
+                    ? `Calendario: ${note.dueDate}`
+                    : 'Collega a un giorno'}
+                </span>
+              </button>
 
               {/* Duplica — implemented */}
               <button
@@ -278,6 +328,56 @@ export function NoteDetail({ id }: NoteDetailProps) {
 
         </section>
       </div>
+      {scheduleOpen && (
+        <FormModal
+          title="Pianifica nel Calendario"
+          confirmLabel="Salva"
+          onConfirm={handleScheduleSave}
+          onClose={() => setScheduleOpen(false)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className={modalStyles.formRow}>
+              <label htmlFor="note-sched-date" className={modalStyles.fieldLabel}>Data</label>
+              <input
+                id="note-sched-date"
+                type="date"
+                className={modalStyles.field}
+                value={schedDate}
+                onChange={e => setSchedDate(e.target.value)}
+                data-autofocus
+              />
+            </div>
+            <div className={modalStyles.formRow}>
+              <label htmlFor="note-sched-start" className={modalStyles.fieldLabel}>Inizio</label>
+              <input
+                id="note-sched-start"
+                type="time"
+                className={modalStyles.field}
+                value={schedStart}
+                onChange={e => { setSchedStart(e.target.value); setSchedTimeErr(null) }}
+              />
+            </div>
+            <div className={modalStyles.formRow}>
+              <label htmlFor="note-sched-end" className={modalStyles.fieldLabel}>Fine</label>
+              <input
+                id="note-sched-end"
+                type="time"
+                className={modalStyles.field}
+                value={schedEnd}
+                onChange={e => { setSchedEnd(e.target.value); setSchedTimeErr(null) }}
+              />
+            </div>
+            {schedTimeErr && <p className={modalStyles.error} role="alert">{schedTimeErr}</p>}
+            {note.dueDate && (
+              <button type="button" className={modalStyles.cancelBtn}
+                      style={{ color: '#f87171' }}
+                      onClick={handleRemoveFromCalendar}>
+                Rimuovi dal Calendario
+              </button>
+            )}
+          </div>
+        </FormModal>
+      )}
     </main>
   )
 }

@@ -185,3 +185,39 @@ describe('SET_VIEW', () => {
     })
   })
 })
+
+describe('Note calendar fields', () => {
+  const emptyState: NoteState = { notes: [], mode: 'free' }
+
+  it('ADD_NOTE stores startTime, endTime, allDay on the note', () => {
+    const state = noteReducer(emptyState, {
+      type: 'ADD_NOTE',
+      payload: { startTime: '10:00', endTime: '11:00', allDay: false },
+    })
+    expect(state.notes[0].startTime).toBe('10:00')
+    expect(state.notes[0].endTime).toBe('11:00')
+    expect(state.notes[0].allDay).toBe(false)
+  })
+
+  it('ADD_NOTE accepts an optional id in payload', () => {
+    const state = noteReducer(emptyState, {
+      type: 'ADD_NOTE',
+      payload: { id: 'preset-id' },
+    })
+    expect(state.notes[0].id).toBe('preset-id')
+  })
+
+  it('UPDATE_NOTE sets and clears dueDate, startTime, endTime', () => {
+    const state1 = noteReducer(emptyState, {
+      type: 'ADD_NOTE',
+      payload: { dueDate: '2026-12-15', startTime: '09:00' },
+    })
+    const noteId = state1.notes[0].id
+    const state2 = noteReducer(state1, {
+      type: 'UPDATE_NOTE',
+      payload: { id: noteId, dueDate: undefined, startTime: undefined },
+    })
+    expect(state2.notes[0].dueDate).toBeUndefined()
+    expect(state2.notes[0].startTime).toBeUndefined()
+  })
+})

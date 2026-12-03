@@ -12,6 +12,7 @@ export type EventKind = 'event' | 'reminder' | 'note'
 export interface CalendarItem {
   id:       string
   date:     string        // YYYY-MM-DD
+  endDate?: string        // YYYY-MM-DD, inclusive end for multi-day events
   kind:     EventKind
   title:    string
   time?:    string        // HH:MM
@@ -43,6 +44,7 @@ export interface CalendarRepository {
   getItemsForDate(date: string): CalendarItem[]
   getDatesWithItems(): Set<string>
   getGroupsForDate(date: string): Map<string, CalendarItem[]>
+  getAllItems(): CalendarItem[]
 
   // Write
   addItem(input: NewCalendarItem): CalendarItem
@@ -127,11 +129,35 @@ export class LocalCalendarRepository extends ChangeNotifier implements CalendarR
   }
 
   getItemsForDate(date: string): CalendarItem[] {
-    return [...this.items.values()].filter(item => item.date === date)
+    return [...this.items.values()].filter(item => {
+      const start = item.date
+      const end   = item.endDate ?? item.date
+      return start <= date && date <= end
+    })
   }
 
   getDatesWithItems(): Set<string> {
-    return new Set([...this.items.values()].map(i => i.date))
+    const dates = new Set<string>()
+    for (const item of this.items.values()) {
+      const start = item.date
+      const end   = item.endDate ?? item.date
+      if (start === end) {
+        dates.add(start)
+      } else {
+        let current = start
+        while (current <= end) {
+          dates.add(current)
+          const [y, m, d] = current.split('-').map(Number)
+          const next = new Date(y, m - 1, d + 1) // local time
+          current = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
+        }
+      }
+    }
+    return dates
+  }
+
+  getAllItems(): CalendarItem[] {
+    return [...this.items.values()]
   }
 
   getGroupsForDate(date: string): Map<string, CalendarItem[]> {

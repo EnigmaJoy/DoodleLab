@@ -22,6 +22,9 @@ export interface Note {
   createdAt: string          // ISO-8601
   updatedAt: string          // ISO-8601
   dueDate?:  string          // ISO-8601, optional
+  startTime?: string   // "HH:MM", optional
+  endTime?:   string   // "HH:MM", optional
+  allDay?:    boolean
 }
 
 export type ViewMode = 'free' | 'grid'
@@ -32,7 +35,7 @@ export interface NoteState {
 }
 
 export type NoteAction =
-  | { type: 'ADD_NOTE';    payload: Partial<Omit<Note, 'id'>> }
+  | { type: 'ADD_NOTE';    payload: Partial<Omit<Note, 'id'>> & { id?: string } }
   | { type: 'UPDATE_NOTE'; payload: { id: string } & Partial<Omit<Note, 'id' | 'position'>> }
   | { type: 'MOVE_NOTE';   payload: { id: string; xPct: number; yPct: number } }
   | { type: 'DELETE_NOTE'; payload: { id: string } }

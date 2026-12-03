@@ -38,8 +38,9 @@ export function noteReducer(state: NoteState, action: NoteAction): NoteState {
   switch (action.type) {
     case 'ADD_NOTE': {
       const now: string = new Date().toISOString()
+      const { id: providedId, ...rest } = action.payload
       const note: Note = {
-        id:        crypto.randomUUID(),
+        id:        providedId ?? crypto.randomUUID(),
         content:   '',
         color:     'yellow',
         rotation:  generateRotation(),
@@ -48,7 +49,7 @@ export function noteReducer(state: NoteState, action: NoteAction): NoteState {
         pinned:    false,
         createdAt: now,
         updatedAt: now,
-        ...action.payload,
+        ...rest,
       }
       return { ...state, notes: [...state.notes, note] }
     }

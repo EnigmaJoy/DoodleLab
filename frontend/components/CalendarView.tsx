@@ -1,28 +1,33 @@
 // components/CalendarView.tsx
 'use client'
 
-import { useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppHeader } from '@/design-system/AppHeader'
-import { getCalendarRepository, type CalendarItem } from '@/lib/calendar-repository'
-import { useRepository } from '@/components/today/shared'
 import { formatMonthYear, dateString } from '@/lib/calendar-utils'
 import { useFocusReturn } from '@/lib/hooks/use-focus-return'
 import { useCalendarNavigation } from '@/lib/hooks/use-calendar-navigation'
 import { useCalendarOverlay } from '@/lib/hooks/use-calendar-overlay'
-import { GroupDetailPanel } from '@/components/calendar/GroupDetailPanel'
-import { TimelinePanel } from '@/components/calendar/TimelinePanel'
+import { useCalendarDisplayItems, useAllScheduledDates } from '@/lib/hooks/use-calendar-display-items'
+import { DayDetailPanel } from '@/components/calendar/DayDetailPanel'
+import { CalendarItemModal } from '@/components/calendar/CalendarItemModal'
+import { CreateTypeModal } from '@/components/calendar/CreateTypeModal'
+import type { DisplayCalendarItem } from '@/lib/calendar-aggregator'
 
 const DAY_HEADERS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']
 
 export function CalendarView() {
   const router      = useRouter()
   const returnFocus = useFocusReturn()
-  const calRepo     = useRepository(getCalendarRepository())
   const nav         = useCalendarNavigation()
   const overlay     = useCalendarOverlay({ dayRefs: nav.dayRefs, returnFocus })
 
-  // Focus the grid cell when focusedDate changes (only while overlay is closed)
+  const displayItems   = useCalendarDisplayItems(overlay.selectedDate)
+  const scheduledDates = useAllScheduledDates()
+
+  const [editItem,   setEditItem]   = useState<DisplayCalendarItem | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
+
   useEffect(() => {
     if (!nav.focusedDate || overlay.selectedDate !== null) return
     nav.dayRefs.current.get(nav.focusedDate)?.focus()
@@ -37,10 +42,6 @@ export function CalendarView() {
     nav.goToToday()
     overlay.clearOverlay()
   }
-
-  const overlayItems   = overlay.selectedDate ? calRepo.getItemsForDate(overlay.selectedDate)   : []
-  const overlayGroups  = overlay.selectedDate ? calRepo.getGroupsForDate(overlay.selectedDate)  : new Map<string, CalendarItem[]>()
-  const openGroupItems = overlay.openGroupId  ? (overlayGroups.get(overlay.openGroupId) ?? [])  : []
 
   return (
     <div className="calendar-screen">
@@ -88,10 +89,7 @@ export function CalendarView() {
               const isToday    = ds === nav.today
               const isSelected = ds === overlay.selectedDate
               const isFocusTab = nav.focusedDate ? ds === nav.focusedDate : isToday
-
-              const dayItems     = calRepo.getItemsForDate(ds)
-              const visibleItems = dayItems.slice(0, 2)
-              const moreCount    = dayItems.length - visibleItems.length
+              const hasItems   = scheduledDates.has(ds)
 
               const btnClass = [
                 'cal-cell',
@@ -112,23 +110,15 @@ export function CalendarView() {
                     tabIndex={isFocusTab ? 0 : -1}
                     aria-label={[
                       `${day} ${formatMonthYear(nav.year, nav.month)}`,
-                      isToday             ? 'oggi'      : null,
-                      dayItems.length > 0 ? 'ha eventi' : null,
+                      isToday  ? 'oggi'      : null,
+                      hasItems ? 'ha eventi' : null,
                     ].filter(Boolean).join(', ')}
-                    aria-current={isToday ? 'date' : undefined}
+                    aria-current={isToday    ? 'date'  : undefined}
+                    aria-pressed={isSelected ? true    : undefined}
                   >
                     <span className="cal-day-number">{day}</span>
-                    {visibleItems.map(item => (
-                      <span
-                        key={item.id}
-                        className={`cal-item-chip cal-item-chip--${item.kind}`}
-                        aria-hidden="true"
-                      >
-                        {item.title}
-                      </span>
-                    ))}
-                    {moreCount > 0 && (
-                      <span className="cal-more" aria-hidden="true">+{moreCount}</span>
+                    {hasItems && (
+                      <span className="cal-item-dot" aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -145,29 +135,31 @@ export function CalendarView() {
           aria-label="Sfondo overlay, clicca per chiudere"
         >
           <div className="cal-overlay-panels" onClick={e => e.stopPropagation()}>
-            <TimelinePanel
+            <DayDetailPanel
               date={overlay.selectedDate}
-              items={overlayItems}
-              groups={overlayGroups}
-              onGroupOpen={overlay.openGroup}
+              items={displayItems}
+              onItemClick={item => setEditItem(item)}
+              onAdd={() => setShowCreate(true)}
               onClose={overlay.closeOverlay}
               panelRef={overlay.timelinePanelRef}
               closeRef={overlay.overlayCloseRef}
-              chipRefs={overlay.chipRefs}
             />
-            {overlay.openGroupId !== null && (
-              <GroupDetailPanel
-                date={overlay.selectedDate}
-                groupId={overlay.openGroupId}
-                items={openGroupItems}
-                onClose={overlay.closeGroup}
-                onDeleteItem={id => calRepo.deleteItem(id)}
-                panelRef={overlay.groupPanelRef}
-                closeRef={overlay.groupCloseRef}
-              />
-            )}
           </div>
         </div>
+      )}
+
+      {editItem && (
+        <CalendarItemModal
+          item={editItem}
+          onClose={() => setEditItem(null)}
+        />
+      )}
+
+      {showCreate && overlay.selectedDate && (
+        <CreateTypeModal
+          date={overlay.selectedDate}
+          onClose={() => setShowCreate(false)}
+        />
       )}
     </div>
   )

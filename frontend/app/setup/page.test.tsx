@@ -74,7 +74,7 @@ describe('VaultSetupPage — Step 1', () => {
 
   it('b. "Continua" is enabled when PINs match and are >= 6 chars', () => {
     setup()
-    fillStep1('securepin', 'securepin')
+    fillStep1('123456789', '123456789')
     expect((screen.getByTestId('continua-btn') as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -111,7 +111,7 @@ describe('VaultSetupPage — Step 2', () => {
   })
 
   it('e. "Inizia" calls setup() with correct args and navigates to "/?view=menu"', async () => {
-    const testPin   = 'mypin1'
+    const testPin   = '100001'
     const testEmail = 'user@example.com'
 
     setup()
@@ -134,7 +134,7 @@ describe('VaultSetupPage — Step 2', () => {
   })
 
   it('e. "Inizia" calls setup() with undefined hint when email is empty', async () => {
-    const testPin = 'mypin2'
+    const testPin = '200002'
 
     setup()
     await advanceToStep2(testPin)
