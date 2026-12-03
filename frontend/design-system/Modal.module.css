@@ -8,7 +8,7 @@
   margin:      0;
   padding:     0;
   border:      none;
-  background:  rgba(10, 10, 40, 0.55);
+  background:  rgba(10, 10, 40, 0.45);
   width:       100%;
   height:      100%;
   max-width:   100%;
@@ -18,8 +18,8 @@
   justify-content: center;
   overflow:    visible;
   z-index:     100;
-  backdrop-filter:          blur(24px);
-  -webkit-backdrop-filter:  blur(24px);
+  backdrop-filter:          blur(14px);
+  -webkit-backdrop-filter:  blur(14px);
 }
 
 /* Restore the browser default: hide dialog when not open.
@@ -30,9 +30,9 @@
 }
 
 .dialog::backdrop {
-  background:               rgba(10, 10, 40, 0.55);
-  backdrop-filter:          blur(24px);
-  -webkit-backdrop-filter:  blur(24px);
+  background:               rgba(10, 10, 40, 0.45);
+  backdrop-filter:          blur(14px);
+  -webkit-backdrop-filter:  blur(14px);
   animation: scrimIn 200ms ease both;
 }
 
@@ -131,7 +131,7 @@
 .meta {
   font-size:   14px;
   font-weight: 500;
-  color:       rgba(255, 255, 255, 0.82);
+  color:       rgba(255, 255, 255, 0.88);
   margin:      0;
   margin-top:  2px;
 }
@@ -157,7 +157,7 @@
 .description {
   font-size:   14px;
   font-weight: 500;
-  color:       rgba(255, 255, 255, 0.82);
+  color:       rgba(255, 255, 255, 0.88);
   line-height: 1.5;
   margin:      0;
 }
@@ -256,7 +256,7 @@
 .fieldLabel {
   font-size:   14px;
   font-weight: 500;
-  color:       rgba(255, 255, 255, 0.82);
+  color:       rgba(255, 255, 255, 0.88);
   flex-shrink: 0;
 }
 
@@ -283,16 +283,16 @@
 }
 
 .switchBtn {
-  width:         44px;
-  height:        24px;
-  border-radius: 12px;
+  width:         54px;
+  height:        32px;
+  border-radius: 16px;
   border:        none;
   cursor:        pointer;
-  padding:       2px;
+  padding:       3px;
   position:      relative;
   flex-shrink:   0;
-  background:    rgba(255, 255, 255, 0.20);
-  transition:    background 200ms ease;
+  background:    rgba(255, 255, 255, 0.22);
+  transition:    background 300ms ease;
 }
 
 .switchBtn[aria-checked="true"]  { background: rgba(255, 255, 255, 0.70); }
@@ -300,20 +300,20 @@
 
 .switchThumb {
   display:        block;
-  width:          20px;
-  height:         20px;
+  width:          26px;
+  height:         26px;
   border-radius:  50%;
   background:     #ffffff;
   position:       absolute;
-  top:            2px;
-  left:           2px;
-  transition:     transform 200ms ease;
+  top:            3px;
+  left:           3px;
+  transition:     transform 300ms ease;
   pointer-events: none;
 }
 
 .switchBtn[aria-checked="true"] .switchThumb {
-  transform:  translateX(20px);
-  background: #333333;
+  transform:  translateX(22px);
+  background: var(--gradient-start, #1E3A8A);
 }
 
 /* ── Action list ────────────────────────────────────────── */
@@ -463,7 +463,6 @@
   padding:        16px;
   border-radius:  16px;
   background:     rgba(255, 255, 255, 0.08);
-  border:         1px solid rgba(255, 255, 255, 0.12);
 }
 
 .timePickerSelects {
