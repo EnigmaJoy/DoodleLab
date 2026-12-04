@@ -272,7 +272,7 @@ describe('AppGate', () => {
     })
 
     expect(screen.queryByText('protected content')).toBeNull()
-    expect(mockReplace).toHaveBeenCalledWith('/unlock')
+    expect(mockReplace).toHaveBeenCalledWith('/unlock?next=%2F')
   })
 
   it('renders children on /setup and /unlock regardless of vault state', async () => {

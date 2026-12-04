@@ -132,7 +132,10 @@ export function AppGate({ children }: { children: ReactNode }): ReactNode {
     // Logged in. Check vault state (skip on vault-setup pages to avoid loops).
     if (session && !isVaultPage && !isAuthPage) {
       if (vaultState.status === 'uninitialized') router.replace('/setup')
-      else if (vaultState.status === 'locked')   router.replace('/unlock')
+      else if (vaultState.status === 'locked') {
+        const encoded = encodeURIComponent(pathname)
+        router.replace(`/unlock?next=${encoded}`)
+      }
     }
   }, [authStatus, session, vaultState.status, router, isVaultPage, isAuthPage])
 

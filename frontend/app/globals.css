@@ -38,6 +38,29 @@
 }
 
 /* ============================================================
+   POCKET DESIGN TOKENS
+   Shared by PocketShell, ExpenseCapture, VoiceCapture, PocketToast.
+   ============================================================ */
+
+:root {
+  /* Paper surface (warm white for user-writable content) */
+  --pocket-ink:          #2A2320;
+  --pocket-paper:        #FFFDF5;
+  --pocket-paper-shadow: 0 18px 40px rgba(10,10,40,0.22);
+
+  /* Glass for small controls on the gradient */
+  --pocket-glass:        rgba(255,255,255,0.16);
+  --pocket-glass-border: rgba(255,255,255,0.22);
+
+  /* Motion */
+  --pocket-easing:       cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layout */
+  --pocket-margin-h:     20px;
+  --pocket-bg-angle:     165deg;
+}
+
+/* ============================================================
    PALETTE GRADIENT OVERRIDES
    UI-08: all values PROVISIONAL - calibrate against reference tavole
    Only gradient-start and gradient-end differ between palettes.

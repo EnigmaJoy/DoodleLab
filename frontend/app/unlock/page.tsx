@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, useRef, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useVaultContext } from '@/lib/vault/vault-context'
 import { FormModal } from '@/design-system/FormModal'
 import styles from './page.module.css'
@@ -199,7 +199,20 @@ function RecoveryModal({ onClose, recover, onSuccess }: RecoveryModalProps) {
 
 // ── UnlockPage ────────────────────────────────────────────────────────────
 
-export default function UnlockPage() {
+/**
+ * Validates the ?next= param to prevent open redirects.
+ * Only accepts relative paths that do not loop back to auth/vault pages.
+ */
+function isValidNext(next: string | null): next is string {
+  if (!next) return false
+  if (!next.startsWith('/') || next.startsWith('//')) return false
+  if (next.includes('://')) return false
+  const loopPaths = ['/login', '/setup', '/unlock']
+  return !loopPaths.some(p => next.startsWith(p))
+}
+
+function UnlockPageInner() {
+  const searchParams               = useSearchParams()
   const { unlock, recover, state } = useVaultContext()
   const router                     = useRouter()
 
@@ -230,7 +243,10 @@ export default function UnlockPage() {
     unlock(pin).then(ok => {
       if (ok) {
         setSuccess(true)
-        router.replace('/?view=menu')
+        const destination = isValidNext(searchParams.get('next'))
+          ? (searchParams.get('next') as string)
+          : '/?view=menu'
+        router.replace(destination)
       } else {
         setError('PIN non corretto. Riprova con calma.')
         setShakeKey(k => k + 1)
@@ -326,9 +342,23 @@ export default function UnlockPage() {
         <RecoveryModal
           onClose={handleModalClose}
           recover={recover}
-          onSuccess={() => router.replace('/?view=menu')}
+          onSuccess={() => {
+            const destination = isValidNext(searchParams.get('next'))
+              ? (searchParams.get('next') as string)
+              : '/?view=menu'
+            router.replace(destination)
+          }}
         />
       )}
     </div>
+  )
+}
+
+// Wrap in Suspense because useSearchParams() requires it in Next.js 15
+export default function UnlockPage() {
+  return (
+    <Suspense>
+      <UnlockPageInner />
+    </Suspense>
   )
 }

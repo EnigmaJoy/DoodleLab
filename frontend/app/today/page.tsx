@@ -1,6 +1,7 @@
 // app/today/page.tsx
 import type { Metadata } from 'next'
 import { SECTIONS } from '@/lib/sections'
+import { WorkspaceOnly } from '@/components/WorkspaceOnly'
 import { TodayView } from '@/components/today/TodayView'
 
 const section = SECTIONS.find(s => s.id === 'today')!
@@ -12,5 +13,9 @@ export default async function TodayPage({
   searchParams: Promise<{ calendarDate?: string }>
 }) {
   const params = await searchParams
-  return <TodayView initialCalendarDate={params.calendarDate} />
+  return (
+    <WorkspaceOnly>
+      <TodayView initialCalendarDate={params.calendarDate} />
+    </WorkspaceOnly>
+  )
 }

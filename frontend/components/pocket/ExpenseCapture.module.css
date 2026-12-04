@@ -1,0 +1,266 @@
+/* components/pocket/ExpenseCapture.module.css */
+
+.root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    var(--pocket-bg-angle, 165deg),
+    var(--gradient-start, #1E3A8A),
+    var(--gradient-end,   #6D28D9)
+  );
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Top bar: Close + Title */
+.topBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px calc(env(safe-area-inset-right, 0px) + 20px)
+           16px calc(env(safe-area-inset-left,  0px) + 8px);
+}
+
+.closeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--pocket-glass, rgba(255,255,255,0.16));
+  backdrop-filter: blur(16px);
+  border: none;
+  cursor: pointer;
+  color: #ffffff;
+  font-size: 18px;
+  flex-shrink: 0;
+  transition: background 150ms ease;
+}
+
+.closeBtn:hover         { background: rgba(255,255,255,0.24); }
+.closeBtn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.screenTitle {
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+}
+
+/* Main content area: paper surface */
+.content {
+  flex: 1;
+  margin: 0 12px 100px; /* 100px bottom clearance for pinned save button */
+  padding: 24px 20px 24px;
+  border-radius: 28px 28px 0 0;
+  background: var(--pocket-paper, #FFFDF5);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+/* Amount label */
+.amountLabel {
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(42, 35, 32, 0.50);
+}
+
+/* Amount display */
+.amountDisplay {
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: clamp(48px, 14vw, 64px);
+  font-weight: 700;
+  color: var(--pocket-ink, #2A2320);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  line-height: 1;
+  min-height: 1.2em;
+}
+
+@media (max-width: 379px) {
+  .amountDisplay { font-size: 48px; }
+}
+
+/* Validation error */
+.amountError {
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #DC2626;
+  margin: -12px 0 0;
+}
+
+/* Scan scontrino pill */
+.scanPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: rgba(42, 35, 32, 0.07);
+  border: none;
+  color: var(--pocket-ink, #2A2320);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: background 150ms ease;
+}
+
+.scanPill:disabled,
+.scanPill[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Facoltativi */
+.optionalsLabel {
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(42, 35, 32, 0.50);
+}
+
+.optionals {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.optionPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.optionPill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: rgba(42, 35, 32, 0.07);
+  border: none;
+  color: var(--pocket-ink, #2A2320);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.optionPill:disabled,
+.optionPill[aria-disabled="true"] {
+  opacity: 0.50;
+  cursor: not-allowed;
+}
+
+.optionPill:not(:disabled):hover {
+  background: rgba(42, 35, 32, 0.12);
+}
+
+.optionPill:not(:disabled):focus-visible {
+  outline: 2px solid var(--pocket-ink, #2A2320);
+  outline-offset: 3px;
+}
+
+/* Numeric keypad */
+.keypad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.keypadRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.key {
+  height: 60px;
+  border-radius: 16px;
+  background: rgba(42, 35, 32, 0.06);
+  border: none;
+  color: var(--pocket-ink, #2A2320);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 100ms ease, transform 100ms ease;
+}
+
+.key:active {
+  background: rgba(42, 35, 32, 0.14);
+  transform: scale(0.96);
+}
+
+.key:focus-visible {
+  outline: 2px solid var(--pocket-ink, #2A2320);
+  outline-offset: 3px;
+}
+
+/* Pinned save button */
+.saveBar {
+  position: fixed;
+  left:  calc(env(safe-area-inset-left,  0px) + 20px);
+  right: calc(env(safe-area-inset-right, 0px) + 20px);
+  /* bottom is set inline via VisualViewport */
+  z-index: 10;
+}
+
+.saveBtn {
+  width: 100%;
+  height: 56px;
+  border-radius: 28px;
+  border: none;
+  background: var(--pocket-ink, #2A2320);
+  color: var(--pocket-paper, #FFFDF5);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+
+.saveBtn:disabled,
+.saveBtn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.saveBtn:not(:disabled):active {
+  transform: scale(0.97);
+  opacity: 0.90;
+}
+
+.saveBtn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closeBtn, .scanPill, .optionPill, .key, .saveBtn {
+    transition: none;
+  }
+  .key:active, .saveBtn:not(:disabled):active {
+    transform: none;
+  }
+}

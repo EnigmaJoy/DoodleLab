@@ -5,8 +5,10 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 // ── Mocks ─────────────────────────────────────────────────────────────────
 
 const mockReplace = vi.fn()
+const mockGetSearchParam = vi.fn((_key: string) => null)
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter:       () => ({ replace: mockReplace }),
+  useSearchParams: () => ({ get: mockGetSearchParam }),
 }))
 
 const mockUnlock  = vi.fn()
