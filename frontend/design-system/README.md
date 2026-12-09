@@ -32,6 +32,7 @@ Reusable UI primitives shared across all screens in DoodleLab.
 
 ## Rules
 
+- **Text must always be distinguishable from its background.** When a component appears in a dark/glass context (e.g. the tray), override both `color` and `background` together — setting one without the other creates invisible text.
 - Never add a border or divider to `AppHeader` — the inset shadow on scroll is sufficient.
 - `actions` accepts a maximum of 3 items.
 - `IconButton.label` is always used as `aria-label` — make it descriptive.

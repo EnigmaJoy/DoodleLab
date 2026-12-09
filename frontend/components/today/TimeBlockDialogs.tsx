@@ -89,7 +89,7 @@ function ScheduleForm({ day, initial, showTitle, submitLabel, hint, onSubmit, on
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', fontWeight: 500, color: 'rgba(255,255,255,0.82)' }}>
           Durata
-          <select className={modalStyles.field} style={{ height: '52px', borderRadius: '16px', cursor: 'pointer' }}
+          <select className={`${modalStyles.field} ${modalStyles.selectPill}`} style={{ height: '52px', borderRadius: '16px', cursor: 'pointer' }}
                   value={duration} aria-describedby={errorId}
                   onChange={e => { setDuration(Number(e.target.value)); setSubmitError(null) }}>
             {options.map(d => <option key={d} value={d} style={{ color: '#1a1a1a', background: '#ffffff' }}>{d} min</option>)}

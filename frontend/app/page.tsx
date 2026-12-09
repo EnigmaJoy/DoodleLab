@@ -1,6 +1,6 @@
 // app/page.tsx
 import { ExperienceResolver } from '@/components/ExperienceResolver'
-import type { AppView }       from '@/components/AppShell'
+import type { AppView } from '@/components/AppShell'
 
 interface Props {
   searchParams: Promise<{ view?: string }>

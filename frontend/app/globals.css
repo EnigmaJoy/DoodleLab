@@ -3113,6 +3113,7 @@ body {
   display:        flex;
   flex-direction: column;
   gap:            16px;
+  min-height:     200px;
 }
 
 .todayb-focus-text {
@@ -3197,6 +3198,7 @@ body {
 .todayb-focus-input {
   width:         100%;
   resize:        vertical;
+  min-height:    88px;
   padding:       12px 14px;
   border-radius: 16px;
   border:        none;
@@ -3724,6 +3726,7 @@ body {
 .todayb-tools-tray[data-open] {
   display:                   block;
   position:                  relative;
+  overflow:                  hidden;
   background:                rgba(10, 10, 30, 0.72);
   backdrop-filter:           blur(32px) saturate(140%);
   -webkit-backdrop-filter:   blur(32px) saturate(140%);
@@ -3845,6 +3848,7 @@ body {
 /* Activity list items */
 .todayb-tools-tray-inner .today-activity {
   color:        #f0f0f8;
+  background:   rgba(255, 255, 255, 0.10);
   border-color: rgba(255, 255, 255, 0.10);
 }
 
