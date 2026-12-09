@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DayKey } from '@/lib/day'
 import { EnergyActivities } from './EnergyActivities'
 import { CheckIn } from './CheckIn'
@@ -29,6 +29,7 @@ function CloseIcon() {
 
 export function TodayToolsRow({ day }: { day: DayKey }) {
   const [activePanel, setActivePanel] = useState<PanelId | null>(null)
+  const trayRef = useRef<HTMLDivElement>(null)
 
   // "Inizia 25 minuti" on the focus card dispatches this event to open the timer tray
   useEffect(() => {
@@ -40,6 +41,13 @@ export function TodayToolsRow({ day }: { day: DayKey }) {
     return () => window.removeEventListener('today:open-panel', onOpenPanel)
   }, [])
 
+  // Auto-scroll the tray into view whenever it opens
+  useEffect(() => {
+    if (activePanel !== null) {
+      trayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [activePanel])
+
   function toggle(id: PanelId) {
     setActivePanel(prev => prev === id ? null : id)
   }
@@ -48,8 +56,25 @@ export function TodayToolsRow({ day }: { day: DayKey }) {
 
   return (
     <div className="todayb-tools-section">
+      {/* Tool buttons grid — rendered first so the tray opens below */}
+      <div className="todayb-tools-grid" role="group" aria-label="Strumenti">
+        {TOOLS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className="todayb-tool-btn"
+            aria-pressed={activePanel === id}
+            onClick={() => toggle(id)}
+          >
+            <Icon size={20} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Tray — always render VisualTimer so its state persists even when closed */}
       <div
+        ref={trayRef}
         className="todayb-tools-tray"
         data-open={activePanel !== null || undefined}
         aria-hidden={activePanel === null}
@@ -81,22 +106,6 @@ export function TodayToolsRow({ day }: { day: DayKey }) {
             <CloseIcon />
           </button>
         )}
-      </div>
-
-      {/* Tool buttons grid */}
-      <div className="todayb-tools-grid" role="group" aria-label="Strumenti">
-        {TOOLS.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            className="todayb-tool-btn"
-            aria-pressed={activePanel === id}
-            onClick={() => toggle(id)}
-          >
-            <Icon size={20} />
-            <span>{label}</span>
-          </button>
-        ))}
       </div>
     </div>
   )
