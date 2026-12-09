@@ -20,6 +20,12 @@
   to   { transform: translate(20px, 18px); }
 }
 
+@keyframes centerPulse {
+  0%   { transform: scale(1);    opacity: 1; }
+  40%  { transform: scale(1.18); opacity: 0.85; }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
 /* ── Reduced motion ────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -27,9 +33,11 @@
     animation: none;
   }
   .item {
-    /* collapse spring to a simple fade */
     transition: opacity 150ms linear !important;
     transition-delay: 0ms !important;
+  }
+  .itemBubble {
+    transition: none !important;
   }
 }
 
@@ -95,31 +103,133 @@
   justify-content: center;
 }
 
-/* ── Radial item (112 × 112 px liquid glass) ───────────────── */
+/* ── Radial layout wrapper ─────────────────────────────────── */
 
 /*
- * Positioning: rotate(--angle) translateX(R) rotate(-angle)
- * --angle is stored as (clockwise-from-top degrees - 90), so 0° points right,
- * giving the standard CSS transform-origin convention.
- * Open:  R = 172 px   Closed: R = 60 px (collapses toward center)
+ * --ring-radius: adaptive distance from center to bubble midpoint.
+ * min(250px, half-the-shorter-viewport-side minus center-button-half and padding).
+ */
+.radialLayout {
+  --ring-radius: min(250px, calc(min(100vw, 100vh) / 2 - 90px));
+}
+
+/* ── Radial item ────────────────────────────────────────────── */
+
+/*
+ * Each item is a 140 × 140 px container centred on the ring origin.
+ * It holds a 104 px glass bubble and a text label below.
+ * Positioning: rotate(--angle) translateX(--ring-radius) rotate(-angle)
+ * --angle = (clockwise-from-top degrees - 90), standard CSS convention.
+ *
+ * Closed: translateX(60px), opacity 0
+ * Open:   translateX(--ring-radius), opacity 1
  */
 
 .item {
   position:    absolute;
   top:         50%;
   left:        50%;
-  width:       112px;
-  height:      112px;
-  margin-top:  -56px;
-  margin-left: -56px;
-  border-radius: 50%;
+  width:       140px;
+  height:      140px;
+  margin-top:  -70px;
+  margin-left: -70px;
+
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  gap:            8px;
+
+  background:     none;
+  border:         none;
+  cursor:         pointer;
+  color:          #ffffff;
+  text-decoration: none;
+  padding:        0;
+
+  /* Closed (default) state */
+  opacity: 0;
+  transform: rotate(var(--angle)) translateX(60px) rotate(calc(-1 * var(--angle)));
+  transition:
+    transform 560ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity   220ms ease;
+  transition-delay: var(--stagger-close, 0ms);
+}
+
+/* Open state */
+.item[data-open] {
+  opacity: 1;
+  transform: rotate(var(--angle)) translateX(var(--ring-radius)) rotate(calc(-1 * var(--angle)));
+  transition-delay: var(--stagger, 0ms);
+}
+
+.item:focus-visible {
+  outline: none;
+}
+.item:focus-visible .itemBubble {
+  outline:        2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ── Tap phase: pressing — tapped item highlights, others retract slightly */
+
+.item[data-tap-phase="pressing"] {
+  transform: rotate(var(--angle)) translateX(calc(var(--ring-radius) - 15px)) rotate(calc(-1 * var(--angle)));
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--tap-stagger, 0ms);
+}
+
+.item[data-tap-phase="pressing"] .itemBubble {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.40) 0%,
+    rgba(255, 255, 255, 0.14) 60%,
+    transparent 100%
+  );
+  transform: scale(0.92);
+}
+
+/* other items retract when any item is in fly/pressing state */
+.item[data-tap-other] {
+  transform: rotate(var(--angle)) translateX(calc(var(--ring-radius) - 15px)) rotate(calc(-1 * var(--angle)));
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--tap-stagger, 0ms);
+  opacity: 0.55;
+}
+
+/* ── Tap phase: flying — tapped item moves toward center */
+
+.item[data-tap-phase="flying"] {
+  opacity: 1;
+  transform: rotate(var(--angle)) translateX(60px) rotate(calc(-1 * var(--angle))) scale(1.25);
+  transition:
+    transform 480ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity   480ms ease;
+  transition-delay: 0ms;
+}
+
+.item[data-tap-phase="flying"] .itemBubble {
+  transform: scale(1.1);
+}
+
+/* ── Tap phase: arriving — item fades, center button pulses */
+
+.item[data-tap-phase="arriving"] {
+  opacity: 0;
+  transition: opacity 200ms ease;
+  transition-delay: 0ms;
+}
+
+/* ── Item glass bubble ─────────────────────────────────────── */
+
+.itemBubble {
+  width:           104px;
+  height:          104px;
+  border-radius:   50%;
   display:         flex;
   align-items:     center;
   justify-content: center;
-  text-decoration: none;
-  color:           #ffffff;
+  flex-shrink:     0;
 
-  /* Liquid glass — no hard border; mask dissolves edge */
   background: radial-gradient(
     circle,
     rgba(255, 255, 255, 0.22) 0%,
@@ -131,31 +241,37 @@
   mask-image:               radial-gradient(circle, black 40%, transparent 100%);
   -webkit-mask-image:       radial-gradient(circle, black 40%, transparent 100%);
 
-  /* Closed (default) state */
-  opacity: 0;
-  transform: rotate(var(--angle)) translateX(60px) rotate(calc(-1 * var(--angle)));
-  transition:
-    transform 560ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    opacity   220ms ease;
-  transition-delay: var(--stagger-close, 0ms);
-}
-
-/* Open state — data-open attribute set by RadialMenuItem when isOpen=true */
-.item[data-open] {
-  opacity: 1;
-  transform: rotate(var(--angle)) translateX(172px) rotate(calc(-1 * var(--angle)));
-  transition-delay: var(--stagger, 0ms);
-}
-
-.item:focus-visible {
-  outline:        2px solid #ffffff;
-  outline-offset: 2px;
+  transition: transform 180ms ease, background 180ms ease;
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  .item {
+  .itemBubble {
     background: rgba(255, 255, 255, 0.18);
   }
+}
+
+/* Active (current page) bubble */
+.itemBubble[data-active] {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.14) 60%,
+    transparent 100%
+  );
+}
+
+/* ── Item label (below bubble) ────────────────────────────── */
+
+.itemLabel {
+  font-size:      11px;
+  font-weight:    700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color:          rgba(255, 255, 255, 0.90);
+  text-shadow:    0 1px 4px rgba(0, 0, 0, 0.45);
+  line-height:    1;
+  user-select:    none;
+  pointer-events: none;
 }
 
 /* ── Item icon wrapper ─────────────────────────────────────── */
@@ -165,12 +281,6 @@
   align-items:     center;
   justify-content: center;
   flex-shrink:     0;
-}
-
-/* ── Radial layout wrapper ─────────────────────────────────── */
-
-.radialLayout {
-  /* Visible above 500px. Hidden below by media query. */
 }
 
 /* ── Fallback grid (<= 499px) ──────────────────────────────── */
@@ -184,10 +294,8 @@
   list-style:            none;
 }
 
-/* list item wrapper for fallback pill */
 .fallbackItem {}
 
-/* Each pill: icon (20 px) + label */
 .fallbackItem a {
   display:         flex;
   align-items:     center;
@@ -238,8 +346,8 @@
 .center {
   position:        relative;
   z-index:         1;
-  width:           88px;
-  height:          88px;
+  width:           80px;
+  height:          80px;
   border-radius:   50%;
   border:          none;
   cursor:          pointer;
@@ -258,11 +366,16 @@
   -webkit-backdrop-filter:  blur(28px) saturate(160%);
   mask-image:               radial-gradient(circle, black 50%, transparent 100%);
   -webkit-mask-image:       radial-gradient(circle, black 50%, transparent 100%);
+  transition:               transform 300ms ease;
 }
 
 .center:focus-visible {
   outline:        2px solid #ffffff;
   outline-offset: 2px;
+}
+
+.center[data-pulse] {
+  animation: centerPulse 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @supports not (backdrop-filter: blur(1px)) {
@@ -271,15 +384,12 @@
   }
 }
 
-/* ── Hamburger bars ────────────────────────────────────────── */
+/* ── Hamburger bars (2-bar: top + bottom, animate to X) ──── */
 
 /*
- * Three spans stacked vertically inside .bars.
- * When button has aria-expanded="true", bars transform into an X.
- *
- * Bar spacing: gap 6px, each bar 2px tall.
- * barTop center:    -(1px + 6px + 1px) = -8px from midpoint → shift down +8px for X
- * barBottom center: +8px from midpoint → shift up -8px for X
+ * Two bars stacked vertically inside .bars, gap 6px, each bar 2px.
+ * Distance from each bar's centre to the flex midpoint = (2/2 + 6/2) = 4px.
+ * → translateY(±4px) rotate(±45deg) makes a perfect X.
  */
 
 .bars {
@@ -301,19 +411,14 @@
 }
 
 .center[aria-expanded="true"] .barTop {
-  transform: translateY(8px) rotate(45deg);
-}
-
-.center[aria-expanded="true"] .barMid {
-  opacity:   0;
-  transform: scaleX(0);
+  transform: translateY(4px) rotate(45deg);
 }
 
 .center[aria-expanded="true"] .barBottom {
-  transform: translateY(-8px) rotate(-45deg);
+  transform: translateY(-4px) rotate(-45deg);
 }
 
-/* ── Satellite row (bottom-right corner) ───────────────── */
+/* ── Satellite row (bottom-right corner) ───────────────────── */
 
 .satelliteRow {
   position:       absolute;
@@ -326,17 +431,30 @@
   z-index:        1;
 }
 
+/*
+ * Each satellite: label text to the left + icon bubble on the right.
+ * Right-aligned so the bubble is always flush with the edge.
+ */
 .satellite {
   display:         flex;
   align-items:     center;
-  justify-content: center;
-  width:           52px;
-  height:          52px;
-  border-radius:   50%;
+  gap:             8px;
+  background:      none;
   border:          none;
   cursor:          pointer;
   color:           #ffffff;
   text-decoration: none;
+  padding:         0;
+}
+
+.satelliteBubble {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           44px;
+  height:          44px;
+  border-radius:   50%;
+  flex-shrink:     0;
 
   background: radial-gradient(
     circle,
@@ -351,13 +469,23 @@
   transition:               opacity 200ms ease;
 }
 
-.satellite:focus-visible {
+.satelliteLabel {
+  font-size:      11px;
+  font-weight:    700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color:          rgba(255, 255, 255, 0.80);
+  text-shadow:    0 1px 4px rgba(0, 0, 0, 0.45);
+  user-select:    none;
+}
+
+.satellite:focus-visible .satelliteBubble {
   outline:        2px solid #ffffff;
   outline-offset: 2px;
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  .satellite {
+  .satelliteBubble {
     background: rgba(255, 255, 255, 0.18);
   }
 }

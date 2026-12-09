@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import React, { createRef } from 'react'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────
@@ -8,6 +8,12 @@ import React, { createRef } from 'react'
 vi.mock('next/link', () => ({
   default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) =>
     <a href={href} {...props}>{children}</a>,
+}))
+
+const mockPush = vi.fn()
+vi.mock('next/navigation', () => ({
+  useRouter:   () => ({ push: mockPush }),
+  usePathname: () => '/today',
 }))
 
 import { RadialMenu } from './RadialMenu'
@@ -52,7 +58,6 @@ describe('RadialMenu', () => {
       expect(el, `missing item ${item.id}`).toBeTruthy()
       const angle = el!.style.getPropertyValue('--angle')
       expect(angle, `--angle missing on ${item.id}`).not.toBe('')
-      // --angle is (item.angle - 90)deg; first item (angle=0) → -90deg
       const expected = `${item.angle - 90}deg`
       expect(angle).toBe(expected)
     }
@@ -76,13 +81,13 @@ describe('RadialMenu', () => {
 
   it('5. center button click calls onOpen when closed', () => {
     const { onOpen } = setup(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Apri menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apri il menu' }))
     expect(onOpen).toHaveBeenCalledOnce()
   })
 
   it('6. center button click calls onClose when open', () => {
     const { onClose } = setup(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Chiudi menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi il menu' }))
     expect(onClose).toHaveBeenCalledOnce()
   })
 
@@ -125,6 +130,31 @@ describe('RadialMenu', () => {
     const { onExitRequest } = setup(true)
     fireEvent.click(screen.getByRole('button', { name: 'Esci' }))
     expect(onExitRequest).toHaveBeenCalledOnce()
+  })
+
+  it('14. radial items render as buttons (not links)', () => {
+    setup(true)
+    for (const item of MENU_ITEMS) {
+      const el = document.querySelector(`[data-id="${item.id}"]`)
+      expect(el?.tagName.toLowerCase(), `${item.id} should be a button`).toBe('button')
+    }
+  })
+
+  it('15. tapping an item sets data-tap-phase="pressing" then calls router.push after delay', async () => {
+    vi.useFakeTimers()
+    setup(true)
+
+    const todayBtn = document.querySelector('[data-id="today"]') as HTMLElement
+    fireEvent.click(todayBtn)
+
+    // pressing phase set synchronously
+    expect(todayBtn.getAttribute('data-tap-phase')).toBe('pressing')
+
+    // after TAP_NAVIGATE_DELAY_MS router.push fires
+    await act(async () => { vi.advanceTimersByTime(620) })
+    expect(mockPush).toHaveBeenCalledWith('/today')
+
+    vi.useRealTimers()
   })
 
 })

@@ -18,11 +18,11 @@ export function AppShell({ initialView }: AppShellProps) {
   const { logout }                    = useVaultContext()
 
   const prevViewRef          = useRef<AppView | null>(null)
-  const firstItemRef         = useRef<HTMLAnchorElement | null>(null)
+  const firstItemRef         = useRef<HTMLButtonElement | null>(null)
   const firstFallbackItemRef = useRef<HTMLAnchorElement | null>(null)
   const centerButtonRef      = useRef<HTMLButtonElement | null>(null)
 
-  function getFirstMenuItemRef(): HTMLAnchorElement | null {
+  function getFirstMenuItemRef(): HTMLButtonElement | HTMLAnchorElement | null {
     if (typeof window === 'undefined') return firstItemRef.current
     const isFallback = window.matchMedia('(max-width: 500px)').matches
     return isFallback ? firstFallbackItemRef.current : firstItemRef.current

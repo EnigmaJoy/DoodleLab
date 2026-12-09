@@ -1,11 +1,18 @@
 // components/RadialMenu.tsx
 'use client'
 
-import { useEffect, type RefObject, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type RefObject, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { MENU_ITEMS } from '@/lib/constants'
-import { RadialMenuItem, ItemIcon } from './RadialMenuItem'
+import { useRouter, usePathname } from 'next/navigation'
+import { MENU_ITEMS, TAP_FLY_DELAY_MS, TAP_NAVIGATE_DELAY_MS, TAP_TOTAL_MS } from '@/lib/constants'
+import { RadialMenuItem, type TapPhase } from './RadialMenuItem'
+import { MenuSectionIcon } from './RadialMenuIcons'
 import styles from './RadialMenu.module.css'
+
+interface TapState {
+  itemId: string | null
+  phase:  TapPhase
+}
 
 interface RadialMenuProps {
   visible:              boolean
@@ -13,7 +20,7 @@ interface RadialMenuProps {
   onOpen:               () => void
   onClose:              () => void
   onExitRequest:        () => void
-  firstItemRef:         RefObject<HTMLAnchorElement | null>
+  firstItemRef:         RefObject<HTMLButtonElement | null>
   firstFallbackItemRef: RefObject<HTMLAnchorElement | null>
   centerButtonRef:      RefObject<HTMLButtonElement | null>
 }
@@ -28,6 +35,48 @@ export function RadialMenu({
   firstFallbackItemRef,
   centerButtonRef,
 }: RadialMenuProps) {
+  const router   = useRouter()
+  const pathname = usePathname()
+
+  const [tapState, setTapState] = useState<TapState>({ itemId: null, phase: 'idle' })
+  const tapTimeouts = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  function clearTapTimeouts() {
+    tapTimeouts.current.forEach(clearTimeout)
+    tapTimeouts.current = []
+  }
+
+  function handleItemTap(id: string) {
+    if (tapState.phase !== 'idle') return
+    clearTapTimeouts()
+
+    setTapState({ itemId: id, phase: 'pressing' })
+
+    const t1 = setTimeout(() => {
+      setTapState({ itemId: id, phase: 'flying' })
+    }, TAP_FLY_DELAY_MS)
+
+    const t2 = setTimeout(() => {
+      router.push(`/${id}`)
+      setTapState({ itemId: id, phase: 'arriving' })
+      onClose()
+    }, TAP_NAVIGATE_DELAY_MS)
+
+    const t3 = setTimeout(() => {
+      setTapState({ itemId: null, phase: 'idle' })
+    }, TAP_TOTAL_MS)
+
+    tapTimeouts.current = [t1, t2, t3]
+  }
+
+  // Cancel tap animation if menu closes by other means (Escape, etc.)
+  useEffect(() => {
+    if (!isOpen && tapState.phase !== 'idle') {
+      clearTapTimeouts()
+      setTapState({ itemId: null, phase: 'idle' })
+    }
+  }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape' && isOpen) {
@@ -39,6 +88,11 @@ export function RadialMenu({
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, onClose])
+
+  // Cleanup timeouts on unmount
+  useEffect(() => () => clearTapTimeouts(), [])
+
+  const isTapping = tapState.phase !== 'idle'
 
   return (
     <nav
@@ -65,15 +119,26 @@ export function RadialMenu({
       >
         {/* Radial layout: visible above 500 px */}
         <div className={styles.radialLayout}>
-          {MENU_ITEMS.map((item, index) => (
-            <RadialMenuItem
-              key={item.id}
-              item={item}
-              index={index}
-              isOpen={isOpen}
-              ref={index === 0 ? firstItemRef : undefined}
-            />
-          ))}
+          {MENU_ITEMS.map((item, index) => {
+            const isTapped   = tapState.itemId === item.id
+            const phase: TapPhase = isTapped ? tapState.phase : 'idle'
+            const sectionPath = `/${item.id}`
+            const isActive    = pathname === sectionPath || pathname.startsWith(`${sectionPath}/`)
+
+            return (
+              <RadialMenuItem
+                key={item.id}
+                item={item}
+                index={index}
+                isOpen={isOpen}
+                isActive={isActive}
+                tapPhase={phase}
+                isOther={isTapping && !isTapped}
+                onTap={handleItemTap}
+                ref={index === 0 ? firstItemRef : undefined}
+              />
+            )
+          })}
         </div>
 
         {/* Linear fallback: visible below 500 px */}
@@ -84,7 +149,9 @@ export function RadialMenu({
                 href={`/${item.id}`}
                 ref={index === 0 ? firstFallbackItemRef : undefined}
               >
-                <span aria-hidden="true"><ItemIcon id={item.id} /></span>
+                <span aria-hidden="true">
+                  <MenuSectionIcon id={item.id} size={20} />
+                </span>
                 {item.label}
               </Link>
             </li>
@@ -100,11 +167,11 @@ export function RadialMenu({
         onClick={isOpen ? onClose : onOpen}
         aria-expanded={isOpen}
         aria-controls="radial-items"
-        aria-label={isOpen ? 'Chiudi menu' : 'Apri menu'}
+        aria-label={isOpen ? 'Chiudi il menu' : 'Apri il menu'}
+        data-pulse={tapState.phase === 'arriving' || undefined}
       >
         <span className={styles.bars} aria-hidden="true">
           <span className={`${styles.bar} ${styles.barTop}`}    />
-          <span className={`${styles.bar} ${styles.barMid}`}    />
           <span className={`${styles.bar} ${styles.barBottom}`} />
         </span>
       </button>
@@ -113,10 +180,10 @@ export function RadialMenu({
       {isOpen && (
         <div className={styles.satelliteRow}>
           <Link href="/settings" className={styles.satellite} aria-label="Impostazioni">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
+            <span className={styles.satelliteLabel} aria-hidden="true">Impostazioni</span>
+            <span className={styles.satelliteBubble}>
+              <MenuSectionIcon id="settings" size={20} />
+            </span>
           </Link>
           <button
             type="button"
@@ -124,11 +191,10 @@ export function RadialMenu({
             onClick={onExitRequest}
             aria-label="Esci"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
+            <span className={styles.satelliteLabel} aria-hidden="true">Esci</span>
+            <span className={styles.satelliteBubble}>
+              <MenuSectionIcon id="exit" size={20} />
+            </span>
           </button>
         </div>
       )}
